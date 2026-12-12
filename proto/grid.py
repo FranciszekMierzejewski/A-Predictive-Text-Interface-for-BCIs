@@ -4,6 +4,22 @@ import settings
 from dataclasses import dataclass
 from collections import deque
 
+"""
+Design of In-Matrix Grid:
+
+
+Target: I like dogs
+Result: I lik_
+
+ [TOP] | A | B | C | D | E
+  P1   | F | G | H | I | J
+  P2   | K | L | M | N | O
+  P3   | P | Q | R | S | T
+       | U | V | W | X | Y
+       | Z |SPC|DELC|DELW|END
+"""
+
+
 GRID = [
     ["TOP", "A", "B", "C", "D", "E"],
     ["P1", "F", "G", "H", "I", "J"],
@@ -20,7 +36,7 @@ PREDICTION_CELLS = ("TOP", "P1", "P2", "P3")
 class Line:
     code: int # marker sent to EEG
     label: str # R1..6, C1..6
-    names = tuple[str] # All possible cells on line
+    names = tuple[str, ...] # All possible cells on line
 
 
 def all_cells(grid = GRID) -> list[str]: # iter over
@@ -36,10 +52,10 @@ def visible_cells(shown = None, grid = GRID) -> list[str]:
 
 
 def create_lines(grid = GRID) -> list[Line]:
-    lines = [Line(settings.ROW_CODE_START + row_index, f"R{row_index + 1}", tuple(non_empty for non_empty in grid if non_empty)) for row_index, row in enumerate(grid)]
+    lines = [Line(settings.ROW_CODE_START + row_index, f"R{row_index + 1}", tuple(non_empty for non_empty in row if non_empty)) for row_index, row in enumerate(grid)]
 
     for col in range(len(grid[0])):
-        lines.append(Line(settings.COL_CODE_START + col, f"C{col + 1}", tuple(row[col] for row in grid if row[c])))
+        lines.append(Line(settings.COL_CODE_START + col, f"C{col + 1}", tuple(row[col] for row in grid if row[col])))
 
     return lines
 
@@ -69,6 +85,10 @@ def repetitions(lines: list[Line], max_repetitions = settings.MAX_REPETITIONS):
 
     for _ in range(max_repetitions):
         block = list(lines)
+
+        if not block:
+            break
+
         random_number_generator.shuffle(block) # modifies list to randomnly rearrange elements
 
         if previous_last is not None and len(block) > 1 and block[0].code == previous_last.code: # check if start and end is same, i.e  repeating
@@ -87,7 +107,7 @@ def last_word(result_text: str) -> str:
 
 def delete_last_word(result_text: str) -> str:
     words = result_text.rstrip().split(" ") # Remove whitespace from right
-    return " ".join(words[:-1]) + " " if len(words) > 1 else " " # automatically add a space after word removal to save SPC time
+    return " ".join(words[:-1]) + " " if len(words) > 1 else "" # automatically add a space after word removal to save SPC time, or none if remove first word for empty text
 
 
 def apply_cell(result_text: str, cell: str, shown: dict[str, str]) -> tuple[str, bool]:
@@ -110,7 +130,7 @@ def apply_cell(result_text: str, cell: str, shown: dict[str, str]) -> tuple[str,
         if not word:
             return result_text, False
 
-        return result_text[: len(result_text) - len(last_word(result_text))] + word + " ", False # keep everything up to currently written word, then replace with prediction
+        return result_text[:len(result_text) - len(last_word(result_text))] + word.lower() + " ", False # keep everything up to currently written word, then replace with prediction
     elif len(cell) == 1: 
         return result_text + cell.lower(), False # manually entered letter
     return result_text, False # fallback, if unknown cmd ignore
@@ -122,7 +142,7 @@ def show_predictions(ranked_predictions: list[tuple[str, float]], threshold: flo
     if not ranked_predictions:
         return shown
     elif ranked_predictions[0][1] >= threshold: # if over threshold, add TOP prediction
-        shown["TOP"] = ranked_predictions[0][1]
+        shown["TOP"] = ranked_predictions[0][0]
         other_predictions = ranked_predictions[1:4]
     else:
         other_predictions = ranked_predictions[:3]
@@ -136,7 +156,6 @@ def show_predictions(ranked_predictions: list[tuple[str, float]], threshold: flo
 def _optimal_deletion(target: str, result_text: str) -> tuple[int, str]:
     """
     Using BFS to find optimal deletion, assuming each deletion costs 1, retyping each character costs 1
-    
     """
     best_key = (float("inf"), float("inf")) # ()
     best_action = "DELC" # default
@@ -160,6 +179,10 @@ def _optimal_deletion(target: str, result_text: str) -> tuple[int, str]:
                 visited.add(next_text) # add to visited
                 queue.append((next_text, cost + 1, first_action or action)) 
 
+    # no valid path found
+    if best_key[0] == float("inf"):
+        return len(result_text) + len(target), "DELC"
+
     return int(best_key[0]), best_action # returns minimum total cost with best action
 
 
@@ -167,9 +190,17 @@ def _optimal_prediction(target: str, result_text: str, shown: dict[str, str]):
     """
     Cheapest valid prediction from current state.
     """
-    start_index_last_word = len(result_text) - len(last_word(result_text))
+    target = target.lower()
+    result_text = result_text.lower()
 
-    if not target.startswith(result_text[:start_index_last_word]): # if current text is not a prefix of target, prediction cannot fix it
+    if result_text.endswith(" "): # if text ends in space, next prediction must start new word, rather than replace empty
+        start_index_last_word = len(result_text)
+    else:
+        start_index_last_word = len(result_text) - len(last_word(result_text))
+
+    prefix = result_text[:start_index_last_word]
+
+    if not target.startswith(prefix): # if current text is not a prefix of target, prediction cannot fix it
         return None
 
     best_prediction = None
@@ -180,7 +211,12 @@ def _optimal_prediction(target: str, result_text: str, shown: dict[str, str]):
         if not word:
             continue
 
-        new_word = result_text[:start_index_last_word] + word.lower() + " " # Prediction completes word and adds space
+        word = word.lower().strip()
+
+        if not word:
+            continue
+
+        new_word = prefix + word + " " # Prediction completes word and adds space
 
         if target.startswith(new_word) or new_word.rstrip() == target: # verify prefix match
             total_cost = 1 + max(0, len(target) - len(new_word)) # update total cost, which includes distance away from target
@@ -215,7 +251,7 @@ def best_selection(target: str, result_text: str, shown: dict[str, str], use_pre
 
     deletion_minimum_cost, deletion_action = _optimal_deletion(target, result_text)
 
-    if prediction and prediction[0] <= deletion_minimum_cost(target, result_text):
+    if prediction and prediction[0] <= deletion_minimum_cost:
         return prediction[1]
 
     return deletion_action
