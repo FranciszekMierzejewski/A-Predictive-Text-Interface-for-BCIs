@@ -11,12 +11,12 @@ def make_window(fullscreen: bool = settings.FULLSCREEN):
 
 def to_frames(duration_ms: float, refresh_rate_hz: float) -> int:
     """Convert duration to number of display frames"""
-    return max(1, round(duration_ms / 1000/0 * refresh_rate_hz))
+    return max(1, round(duration_ms / 1000 * refresh_rate_hz))
 
 
 class SpellerDisplay:
     def __init__(self, window, log, refresh_rate_hz: float, markers=None, clock: Callable[[], float] = core.getTime):
-        self.window, self.log, self.markers, self.clock = self.window, self.log, self.markers, self.clock
+        self.window, self.log, self.markers, self.clock = window, log, markers, clock
         self.refresh_rate_hz = refresh_rate_hz or 60.0
 
         self.flash_frames = to_frames(settings.FLASH_MS, refresh_rate_hz)
@@ -47,12 +47,15 @@ class SpellerDisplay:
 
                 is_word = name in PREDICTION_CELLS
                 cells[name] = visual.TextStim(
-                    self.window, text="" if is_word else name, pos = (x,y), color=settings.DEFAULT_COLOUR, 
+                    self.window, 
+                    text="" if is_word else name, 
+                    pos = (x,y), 
+                    color=settings.DEFAULT_COLOUR, 
                     height=settings.WORD_HEIGHT if is_word else settings.CHAR_HEIGHT,
                     wrapWidth = settings.DX * 0.95
                 )
 
-                return cells
+        return cells
 
 
     def set_state(self, target: str, typed: str, shown: dict[str, str]):
@@ -63,14 +66,14 @@ class SpellerDisplay:
             self.cells[name].text = shown.get(name, "")
 
 
-    def draw(self, cued: str, flashed=()):
+    def draw(self, cued: str = "", flashed=()):
         for name, stimulus in self.cells.items():
             if name in flashed:
-                stimulus.colour = settings.FLASH_COLOUR
+                stimulus.color = settings.FLASH_COLOUR
             elif name == cued:
-                stimulus.colour = settings.CUE_COLOUR
+                stimulus.color = settings.CUE_COLOUR
             else:
-                stimulus.colour = settings.DEFAULT_COLOUR
+                stimulus.color = settings.DEFAULT_COLOUR
 
             stimulus.draw()
 
@@ -94,8 +97,8 @@ class SpellerDisplay:
 
     def abort(self):
         if event.getKeys(["escape"]):
-            self.window.close()
-            exit()
+            self.close()
+            core.quit()
 
 
     def cue(self, cell: str, selection: int):
@@ -103,7 +106,7 @@ class SpellerDisplay:
             self.draw(cued=cell)
 
             if frame == 0: # schedules func to execute after next screen flip
-                self.win.callOnFlip(self.record_event, settings.EVENT_CUE, "cue", selection, cell=cell)
+                self.window.callOnFlip(self.record_event, settings.EVENT_CUE, "cue", selection, cell=cell)
 
             self.window.flip()
 
@@ -117,13 +120,13 @@ class SpellerDisplay:
             flashed = set(line.names)
 
             for frame in range(self.flash_frames + self.isi_frames):
-                self.draw(flashed if frame < self.flash_frames else ())
+                self.draw(flashed=flashed if frame < self.flash_frames else ())
 
                 if frame == 0:
                     self.window.callOnFlip(self.record_onset, records, line, selection, repetition, pos)
 
                 self.window.flip()
-            self.abort()
+                self.abort() # verify at each flash
         return records
 
 
