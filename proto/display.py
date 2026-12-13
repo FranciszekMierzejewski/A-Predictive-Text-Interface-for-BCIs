@@ -3,6 +3,7 @@ from psychopy import core, event, visual
 
 import settings 
 from grid import GRID, PREDICTION_CELLS, Line
+from log import EventLog
 
 
 def make_window(fullscreen: bool = settings.FULLSCREEN):
@@ -30,7 +31,14 @@ class SpellerDisplay:
         self.target = visual.TextStim(window, text="", pos=(0, settings.TARGET_Y), height=0.035, color="white")
         self.result = visual.TextStim(window, text="", pos=(0, settings.TYPED_Y), height=0.035, color="white")
 
-        # TODO Add session log
+        log.add(
+            "timing",
+            refresh_rate_hz=self.refresh_rate_hz,
+            flash_frames=self.flash_frames,
+            gap_frames=self.gap_frames,
+            flash_ms_effective=self.flash_frames * 1000 / self.refresh_rate_hz,
+            soa_ms_effective=(self.flash_frames + self.isi_frames) * 1000 / self.refresh_rate_hz
+        )
 
     
     def build_cells(self) -> dict[str, visual.TextStim]:
@@ -88,7 +96,7 @@ class SpellerDisplay:
         if self.markers is not None:
             self.markers.push(code)
 
-        # TODO Add event log
+        return self.log.add(kind, time=current_time, code=code, frame=self.window.frameN, selection=selection, **info)
 
     
     def record_onset(self, records: list, line: Line, selection: int, repetition_number, pos: int):
@@ -141,7 +149,7 @@ class SpellerDisplay:
 
 
     def close(self):
-        # TODO add event log
+        self.log.add("frames", dropped=getattr(self.window, "number of dropped frames", None))
         self.window.close()
 
 
