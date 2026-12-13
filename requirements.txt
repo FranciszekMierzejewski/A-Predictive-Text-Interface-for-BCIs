@@ -1,0 +1,6 @@
+psychopy
+pylsl
+numpy 
+scipy
+scikit-learn
+pyriemann
