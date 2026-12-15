@@ -28,9 +28,12 @@ class SpellerDisplay:
 
         window.recordFrameIntervals = True
 
+        first_col_x = (0 - (len(GRID[0]) - 1) / 2) * settings.DX
+        left_x = first_col_x + (1.5 * settings.DX)
+
         self.cells = self.build_cells()
-        self.target = visual.TextStim(window, text="", pos=(0, settings.TARGET_Y), height=0.035, color="white")
-        self.result = visual.TextStim(window, text="", pos=(0, settings.TYPED_Y), height=0.035, color="white")
+        self.target = visual.TextStim(window, text="", pos=(left_x, settings.TARGET_Y), height=0.035, color="white")
+        self.result = visual.TextStim(window, text="", pos=(left_x, settings.TYPED_Y), height=0.035, color="white")
 
         log.add(
             "timing",
@@ -97,7 +100,7 @@ class SpellerDisplay:
         if self.markers is not None:
             self.markers.push(code)
 
-        return self.log.add(kind, time=current_time, code=code, frame=self.window.frameN, selection=selection, **info)
+        return self.log.add(kind, time=current_time, code=code, frame=getattr(self.window, "frameN", None), selection=selection, **info)
 
     
     def record_onset(self, records: list, line: Line, selection: int, repetition_number, pos: int):

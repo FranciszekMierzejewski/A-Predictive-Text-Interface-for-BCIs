@@ -36,7 +36,7 @@ PREDICTION_CELLS = ("TOP", "P1", "P2", "P3")
 class Line:
     code: int # marker sent to EEG
     label: str # R1..6, C1..6
-    names = tuple[str, ...] # All possible cells on line
+    names: tuple[str, ...] # All possible cells on line
 
 
 def all_cells(grid = GRID) -> list[str]: # iter over
@@ -64,7 +64,7 @@ def active_lines(lines: list[Line], shown: dict[str, str]) -> list[Line]:
     """
     For now, just an implementation against None. TODO if low probability given to cells in line, skip
     """
-    visible = set(visible_cells(shown))
+    visible = set(visible_cells(shown)) - set(PREDICTION_CELLS)
     active = []
 
     for line in lines:
@@ -138,16 +138,16 @@ def apply_cell(result_text: str, cell: str, shown: dict[str, str]) -> tuple[str,
 
 def show_predictions(ranked_predictions: list[tuple[str, float]], threshold: float = settings.CONFIDENCE_THRESHOLD) -> dict[str, str]:
     shown = {cell: "" for cell in PREDICTION_CELLS}
-
     if not ranked_predictions:
         return shown
-    elif ranked_predictions[0][1] >= threshold: # if over threshold, add TOP prediction
-        shown["TOP"] = ranked_predictions[0][0]
-        other_predictions = ranked_predictions[1:4]
-    else:
-        other_predictions = ranked_predictions[:3]
 
-    for cell, (word, probability) in zip((PREDICTION_CELLS[1:4]), other_predictions):
+    top_word, top_prob = ranked_predictions[0]
+    if top_prob >= settings.CONFIDENCE_THRESHOLD:
+        candidates = [word for word, _ in ranked_predictions[: len(PREDICTION_CELLS)]]
+    else:
+        candidates = [word for word, _ in ranked_predictions[1 : 1 + len(PREDICTION_CELLS)]]
+
+    for cell, word in zip(PREDICTION_CELLS, candidates):
         shown[cell] = word
 
     return shown
