@@ -140,18 +140,18 @@ The interface will dynamically change how prominently word predictions are displ
 
 Three operational states are proposed:
 
-**Introverted — Low Confidence**
+**Introverted - Low Confidence**
 
 - Displays the standard character and command matrix.
 - Suppresses weak or ambiguous word predictions.
 - Avoids unnecessary visual search and verification overhead.
 
-**Ambiverted — Medium Confidence**
+**Ambiverted - Medium Confidence**
 
 - Displays the three most suitable word completions directly within the matrix.
 - Allows the user to select a predicted word without shifting visual attention to a separate prediction window.
 
-**Extraverted — High Confidence**
+**Extraverted - High Confidence**
 
 - Promotes the strongest prediction to a larger, more prominent selection target.
 - Reduces the selection effort associated with accepting a highly confident suggestion.
@@ -249,14 +249,14 @@ The evaluation will consider the trade-off between communication speed, selectio
 
 Three principal configurations will be investigated:
 
-**Baseline 1 — Conventional P300 Speller**
+**Baseline 1 - Conventional P300 Speller**
 
 - Character-only matrix.
 - Uniform linguistic priors.
 - Fixed stimulus presentation.
 - No word prediction.
 
-**Baseline 2 — Conventional Predictive Speller**
+**Baseline 2 - Conventional Predictive Speller**
 
 - In-matrix word predictions.
 - Language-model-based probability ranking.
