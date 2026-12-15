@@ -104,3 +104,4 @@ wandb/
 # Logbook
 logbook/
 logs/
+testing/
