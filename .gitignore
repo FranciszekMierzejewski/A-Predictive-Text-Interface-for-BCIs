@@ -103,3 +103,4 @@ wandb/
  
 # Logbook
 logbook/
+logs/

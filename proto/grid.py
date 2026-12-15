@@ -76,7 +76,7 @@ def active_lines(lines: list[Line], shown: dict[str, str]) -> list[Line]:
     return active
 
 
-def repetitions(lines: list[Line], max_repetitions = settings.MAX_REPETITIONS):
+def repetitions(lines: list[Line], max_repetitions = settings.REPETITION_COUNT):
     # TODO check again if previous implementation of permutation works? every row shares a cell with ever col?
 
     random_number_generator = random.Random()

@@ -1,3 +1,4 @@
+import time
 from typing import Callable
 from psychopy import core, event, visual
 
@@ -7,7 +8,7 @@ from log import EventLog
 
 
 def make_window(fullscreen: bool = settings.FULLSCREEN):
-    return visual.Window(size=(1920, 1080), fullscr=fullscreen, color=(-1, -1, -1), units = "height", allowGUI=False) #colorSpace
+    return visual.Window(size=(1500, 750), fullscr=fullscreen, color=(-1, -1, -1), units = "height", allowGUI=False) #colorSpace
 
 
 def to_frames(duration_ms: float, refresh_rate_hz: float) -> int:
@@ -16,7 +17,7 @@ def to_frames(duration_ms: float, refresh_rate_hz: float) -> int:
 
 
 class SpellerDisplay:
-    def __init__(self, window, log, refresh_rate_hz: float, markers=None, clock: Callable[[], float] = core.getTime):
+    def __init__(self, window, log, refresh_rate_hz: float, markers=None, clock: Callable[[], float] = time.monotonic):
         self.window, self.log, self.markers, self.clock = window, log, markers, clock
         self.refresh_rate_hz = refresh_rate_hz or 60.0
 
@@ -35,7 +36,7 @@ class SpellerDisplay:
             "timing",
             refresh_rate_hz=self.refresh_rate_hz,
             flash_frames=self.flash_frames,
-            gap_frames=self.gap_frames,
+            isi_frames=self.isi_frames,
             flash_ms_effective=self.flash_frames * 1000 / self.refresh_rate_hz,
             soa_ms_effective=(self.flash_frames + self.isi_frames) * 1000 / self.refresh_rate_hz
         )
