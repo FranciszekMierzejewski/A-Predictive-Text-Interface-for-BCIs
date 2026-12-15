@@ -1,6 +1,5 @@
 # Constants Shared 
 
-
 # -- Stimulus Timing (in milliseconds)
 FLASH_MS = 100 # Flash duration
 ISI_MS = 75 # Stimulus onset asynchrony (SOA) of 175
@@ -39,3 +38,8 @@ COL_CODE_START = 11 # 11..16
 EVENT_CUE = 101
 EVENT_FEEDBACK = 102
 
+
+# Language model
+LM_MIN_COUNT = 1
+LM_MAX_WORD_LEN = 24
+LM_TOP_K = 60
